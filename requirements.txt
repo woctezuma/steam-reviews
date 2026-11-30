@@ -9,6 +9,6 @@ seaborn==0.13.2
 setuptools==75.8.0
 scikit-learn==1.9.1
 textblob==0.18.0.post0
-textstat==0.7.3
+textstat==0.7.13
 steamreviews==0.9.5
 steamspypi==1.1.1
