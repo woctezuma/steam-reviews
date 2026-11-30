@@ -5,13 +5,13 @@ import matplotlib
 
 matplotlib.use('Agg')
 
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-import seaborn as sns
-from scipy import stats
-from textblob import TextBlob
-from textstat.textstat import textstat
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import seaborn as sns  # noqa: E402
+from scipy import stats  # noqa: E402
+from textblob import TextBlob  # noqa: E402
+from textstat.textstat import textstat  # noqa: E402
 
 sns.set(color_codes=True)
 

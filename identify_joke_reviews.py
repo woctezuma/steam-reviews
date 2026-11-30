@@ -37,6 +37,39 @@ def detect_language(review_content, blob=None, call_google_translate=False):
     return detected_language
 
 
+def is_review_wrongly_tagged_as_written_in_english(
+    review_content,
+    blob,
+    perform_language_detection_with_google_tool,
+    verbose_reviews_wrongly_tagged_as_written_in_english,
+    count_reviews_wrongly_tagged_as_written_in_english,
+):
+    if perform_language_detection_with_google_tool:
+        detected_language = detect_language(review_content, blob)
+    else:
+        detected_language = 'en'
+
+    # Hard-coded check for English language
+    accepted_languages_iso = ['en']
+    # TODO For generality, one would need to match accepted_languages to accepted_languages_iso (ISO 639-1)
+    # cf. https://en.wikipedia.org/wiki/ISO_639-1
+    # cf. https://gist.github.com/carlopires/1262033
+    if detected_language in accepted_languages_iso:
+        return False
+
+    if verbose_reviews_wrongly_tagged_as_written_in_english:
+        print(
+            '\nReview #'
+            + str(count_reviews_wrongly_tagged_as_written_in_english + 1)
+            + ' detected as being written in '
+            + detected_language
+            + ' instead of English:',
+        )
+        print(review_content + '\n')
+
+    return True
+
+
 def get_review_sentiment_dictionary(
     app_id,
     accepted_languages=None,
@@ -79,28 +112,15 @@ def get_review_sentiment_dictionary(
             blob = TextBlob(review_content)
 
             # Check language with a tool by Google to detect reviews WRONGLY tagged as English
-            if perform_language_detection_with_google_tool:
-                detected_language = detect_language(review_content, blob)
-            else:
-                detected_language = 'en'
-
-            # Hard-coded check for English language
-            accepted_languages_iso = ['en']
-            # TODO For generality, one would need to match accepted_languages to accepted_languages_iso (ISO 639-1)
-            # cf. https://en.wikipedia.org/wiki/ISO_639-1
-            # cf. https://gist.github.com/carlopires/1262033
-            if detected_language not in accepted_languages_iso:
+            if is_review_wrongly_tagged_as_written_in_english(
+                review_content,
+                blob,
+                perform_language_detection_with_google_tool,
+                verbose_reviews_wrongly_tagged_as_written_in_english,
+                count_reviews_wrongly_tagged_as_written_in_english,
+            ):
                 count_reviews_wrongly_tagged_as_written_in_english += 1
                 wrongly_tagged_review_id.append(review_id)
-                if verbose_reviews_wrongly_tagged_as_written_in_english:
-                    print(
-                        '\nReview #'
-                        + str(count_reviews_wrongly_tagged_as_written_in_english)
-                        + ' detected as being written in '
-                        + detected_language
-                        + ' instead of English:',
-                    )
-                    print(review_content + '\n')
                 continue
 
             if is_positive_review:
@@ -187,7 +207,7 @@ def get_review_sentiment_dictionary(
     ) * max(0, percentage_reviews_tagged_as_written_in_english)
 
     accepted_languages_as_concatenated_str = ' '.join(
-        l.capitalize() for l in accepted_languages
+        language.capitalize() for language in accepted_languages
     )
     sentence = (
         'Number of reviews tagged as in '
@@ -356,7 +376,7 @@ def main(argv):
 
     print(
         '\nStats for all reviews available in '
-        + ' '.join([l.capitalize() for l in accepted_languages]),
+        + ' '.join([language.capitalize() for language in accepted_languages]),
     )
     wilson_score_raw = get_dictionary_wilson_score(review_dict, print_wilson_score)
 

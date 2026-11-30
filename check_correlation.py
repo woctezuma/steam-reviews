@@ -4,7 +4,7 @@ import matplotlib
 import steamspypi
 
 matplotlib.use('Agg')
-import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt  # noqa: E402
 
 
 def get_mid_of_interval(interval_as_str):

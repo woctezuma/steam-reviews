@@ -6,7 +6,8 @@ numpy==1.26.4
 requests==2.33.0
 scipy==1.12.0
 seaborn==0.13.2
-scikit-learn
+setuptools==75.8.0
+scikit-learn==1.6.1
 textblob==0.18.0.post0
 textstat==0.7.3
 steamreviews==0.9.5

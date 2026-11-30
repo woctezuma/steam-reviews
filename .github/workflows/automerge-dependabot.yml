@@ -1,0 +1,23 @@
+name: Automerge Dependabot
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      - name: Enable auto-merge for patch/minor updates
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if gh pr view "$PR_NUMBER" --json commits --jq '.commits[].messageBody' | grep -qE 'update-type: version-update:semver-(patch|minor)'; then
+            gh pr merge "$PR_NUMBER" --auto --squash
+          fi

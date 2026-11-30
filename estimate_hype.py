@@ -48,7 +48,7 @@ def compute_hype_and_wilson_score_deviation(app_id):
     accepted_languages = ['english']
 
     accepted_languages_as_concatenated_str = ' '.join(
-        l.capitalize() for l in accepted_languages
+        language.capitalize() for language in accepted_languages
     )
 
     perform_language_detection_with_google_tool = True
