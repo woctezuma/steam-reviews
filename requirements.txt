@@ -4,7 +4,7 @@ langdetect==1.0.9
 pandas==2.2.1
 numpy==1.26.4
 requests==2.33.0
-scipy==1.12.0
+scipy==1.18.1
 seaborn==0.13.2
 setuptools==75.8.0
 scikit-learn==1.6.1
