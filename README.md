@@ -27,18 +27,69 @@ Our goal is to filter Steam reviews, in order to find out:
 * which game benefits the most, in terms of Wilson score, from joke reviews,
 * which game has the highest percentage of English reviews.
 
+## Setup
+
+Run all commands from the repository root. Create and activate a virtual environment, then install the pinned dependencies:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+On Windows, activate the virtual environment with `.venv\Scripts\activate` instead of `source .venv/bin/activate`.
+
 ## Usage
 
-The functions are structured as follows:
-* `download_reviews.py` allows to download reviews via Steam API,
-* `describe_reviews.py` allows to compute text properties, and then aggregate meta-data and review features,
-* `cluster_reviews.py` attempts to divide reviews into clusters.
-* `identify_joke_reviews.py` allows to focus on a single game, and classify its reviews as acceptable vs. joke,
-* `estimate_hype.py` allows to rank games according to their hype (percentage of joke reviews), Wilson score bonus (due to hype), or percentage of Steam reviews in English (as given by Steam's meta-data and confirmed by Google Translate),
-If you are running Windows, you could call these functions using the `steamReviews.bat` script.
+Add Steam app IDs to [`idlist.txt`](idlist.txt), one per line, then download their reviews and the reference hidden gems:
 
-To compute [regional rankings](https://www.resetera.com/posts/3786423/) of hidden gems, please refer to my [hidden-gems](https://github.com/woctezuma/hidden-gems)
-repository. Archived results are shown in [`regional_rankings/`](regional_rankings/).
+```bash
+python download_reviews.py
+```
+
+Downloads are written to `data/review_<app_id>.json`. Alternatively, place JSON files from a snapshot in the [data repository](https://github.com/woctezuma/steam-reviews-data) in `data/`.
+
+Run the analysis scripts with an app ID, replacing `723090` with the desired game:
+
+```bash
+python describe_reviews.py 723090
+python cluster_reviews.py 723090
+python identify_joke_reviews.py 723090
+```
+
+* `describe_reviews.py` computes text properties and aggregates review metadata and features.
+* `cluster_reviews.py` divides the reviews of one game into clusters.
+* `identify_joke_reviews.py` classifies the reviews of one game as acceptable or joke reviews.
+
+If the app ID is omitted, these scripts use `573170`. On Windows, `steamReviews.bat` wraps `download_reviews.py`.
+
+To rank all app IDs in `idlist.txt` by hype, Wilson score deviation, and English-review proportions, run:
+
+```bash
+python estimate_hype.py
+```
+
+This command requires the downloaded reviews and access to SteamSpy.
+
+To compute [regional rankings](https://www.resetera.com/posts/3786423/) of hidden gems, please refer to the [hidden-gems](https://github.com/woctezuma/hidden-gems) repository. Archived results are shown in [`regional_rankings/`](regional_rankings/).
+
+## Tests
+
+Install `pytest` and run the default offline suite:
+
+```bash
+python -m pip install pytest
+python -m pytest tests.py
+```
+
+Tests that download reviews or call Steam/SteamSpy APIs are skipped by default. To enable them, run:
+
+```bash
+RUN_NETWORK_TESTS=1 python -m pytest tests.py
+```
+
+On Windows PowerShell, set `$env:RUN_NETWORK_TESTS = '1'` before running `python -m pytest tests.py`. Network tests require internet access and download data into `data/`.
 
 ## Limitations
 
