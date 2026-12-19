@@ -238,6 +238,25 @@ class TestDescribeReviewsIntegration(unittest.TestCase):
 
 
 class TestEstimateHypeHelpers(unittest.TestCase):
+    def test_get_app_id_list_from_arguments(self):
+        app_ids = ['723090', '639780']
+
+        with mock.patch('builtins.open') as open_mock:
+            app_id_list = estimate_hype.get_app_id_list(app_ids)
+
+        self.assertEqual(app_id_list, app_ids)
+        open_mock.assert_not_called()
+
+    def test_get_app_id_list_from_file(self):
+        with mock.patch(
+            'builtins.open',
+            mock.mock_open(read_data='723090\n639780\n'),
+        ) as open_mock:
+            app_id_list = estimate_hype.get_app_id_list([])
+
+        self.assertEqual(app_id_list, ['723090', '639780'])
+        open_mock.assert_called_once_with('idlist.txt')
+
     def test_get_num_reviews(self):
         reviews = {
             'positive': ['review_a', 'review_b'],
