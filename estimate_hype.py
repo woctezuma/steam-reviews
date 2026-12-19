@@ -1,5 +1,7 @@
 # Objective: rank games according to their hype (percentage of joke reviews among all reviews written in English).
 
+import sys
+
 import steamspypi
 
 
@@ -136,11 +138,16 @@ def print_ranking_according_to_keyword(hype_dict, keyword='hype'):
     return
 
 
-def main():
-    with open('idlist.txt') as f:
-        d = f.readlines()
+def get_app_id_list(argv=None):
+    if argv:
+        return argv
 
-    app_id_list = [x.strip() for x in d]
+    with open('idlist.txt') as f:
+        return [x.strip() for x in f]
+
+
+def main(argv=None):
+    app_id_list = get_app_id_list(argv)
 
     result_dict = {}
     for appID in app_id_list:
@@ -170,4 +177,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

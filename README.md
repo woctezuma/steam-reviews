@@ -64,13 +64,19 @@ python identify_joke_reviews.py 723090
 
 If the app ID is omitted, these scripts use `573170`. On Windows, `steamReviews.bat` wraps `download_reviews.py`.
 
-To rank all app IDs in `idlist.txt` by hype, Wilson score deviation, and English-review proportions, run:
+To rank specific games by hype, Wilson score deviation, and English-review proportions, pass one or more app IDs:
+
+```bash
+python estimate_hype.py 723090 639780
+```
+
+If no app IDs are provided, the command reads [`idlist.txt`](idlist.txt):
 
 ```bash
 python estimate_hype.py
 ```
 
-This command requires the downloaded reviews and access to SteamSpy.
+These commands require the downloaded reviews and access to SteamSpy.
 
 To compute [regional rankings](https://www.resetera.com/posts/3786423/) of hidden gems, please refer to the [hidden-gems](https://github.com/woctezuma/hidden-gems) repository. Archived results are shown in [`regional_rankings/`](regional_rankings/).
 
