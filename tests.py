@@ -1,5 +1,9 @@
+import io
+import json
 import os
 import unittest
+from contextlib import redirect_stdout
+from unittest import mock
 
 import appids
 import check_correlation
@@ -17,6 +21,54 @@ requires_network = unittest.skipUnless(
     RUN_NETWORK_TESTS,
     'requires access to Steam/SteamSpy APIs (set RUN_NETWORK_TESTS=1 to enable)',
 )
+
+
+def _make_review(review_id, content, language='english', voted_up=True):
+    return {
+        'recommendationid': review_id,
+        'author': {
+            'num_games_owned': 12,
+            'num_reviews': 3,
+            'playtime_forever': 600,
+        },
+        'language': language,
+        'voted_up': voted_up,
+        'votes_up': 4,
+        'votes_funny': 1,
+        'weighted_vote_score': '0.8',
+        'comment_count': 2,
+        'steam_purchase': True,
+        'received_for_free': False,
+        'review': content,
+    }
+
+
+def _make_review_data():
+    reviews = [
+        _make_review(
+            'positive-review',
+            'I love this game. The controls are excellent.',
+        ),
+        _make_review(
+            'negative-review',
+            'I hate this game. The controls are awful.',
+            voted_up=False,
+        ),
+        _make_review('joke-review', 'The cake is a lie.'),
+        _make_review('french-review', 'Je adore ce jeu.', language='french'),
+    ]
+
+    return {
+        'query_summary': {
+            'total_reviews': 4,
+            'total_positive': 3,
+            'total_negative': 1,
+        },
+        'reviews': {
+            review['recommendationid']: review
+            for review in reviews
+        },
+    }
 
 
 @requires_network
@@ -138,6 +190,53 @@ class TestDescribeReviewsMethods(unittest.TestCase):
         self.assertTrue(describe_reviews.main(['723090']))
 
 
+class TestDescribeReviewsIntegration(unittest.TestCase):
+    def test_load_data(self):
+        review_data = _make_review_data()
+        serialized_data = json.dumps(review_data)
+
+        with mock.patch(
+            'builtins.open',
+            mock.mock_open(read_data=serialized_data),
+        ) as open_mock:
+            loaded_data = describe_reviews.load_data('123')
+
+        self.assertEqual(loaded_data, review_data)
+        open_mock.assert_called_once_with(
+            'data/review_123.json',
+            encoding='utf8',
+        )
+
+    def test_aggregate_reviews(self):
+        review_data = _make_review_data()
+
+        with mock.patch.object(
+            describe_reviews,
+            'load_data',
+            return_value=review_data,
+        ), redirect_stdout(io.StringIO()):
+            stats = describe_reviews.aggregate_reviews('123')
+
+        reviews = list(review_data['reviews'].values())
+
+        self.assertEqual(
+            stats['recommendationid'],
+            [review['recommendationid'] for review in reviews],
+        )
+        self.assertEqual(
+            stats['character_count'],
+            [len(review['review']) for review in reviews],
+        )
+        self.assertEqual(stats['sentence_count'], [2, 2, 1, 1])
+        self.assertEqual(
+            stats['language'],
+            ['english', 'english', 'english', 'french'],
+        )
+        self.assertEqual(stats['voted_up'], [True, False, True, True])
+        self.assertEqual(stats['num_games_owned'], [12, 12, 12, 12])
+        self.assertEqual(stats['weighted_vote_score'], ['0.8'] * 4)
+
+
 class TestEstimateHypeHelpers(unittest.TestCase):
     def test_get_num_reviews(self):
         reviews = {
@@ -191,6 +290,57 @@ class TestIdentifyJokeReviewsMethods(unittest.TestCase):
         download_reviews.main(download_reference_hidden_gems_as_well=False)
 
         self.assertTrue(identify_joke_reviews.main(['723090']))
+
+
+class TestIdentifyJokeReviewsIntegration(unittest.TestCase):
+    def test_classification_pipeline(self):
+        review_data = _make_review_data()
+
+        with mock.patch.object(
+            identify_joke_reviews,
+            'load_data',
+            return_value=review_data,
+        ), redirect_stdout(io.StringIO()):
+            review_dict = identify_joke_reviews.get_review_sentiment_dictionary(
+                '123',
+                perform_language_detection_with_google_tool=False,
+            )
+            acceptable, joke = identify_joke_reviews.classify_reviews(review_dict)
+
+        self.assertEqual(
+            set(review_dict['positive']),
+            {'positive-review', 'joke-review'},
+        )
+        self.assertEqual(set(review_dict['negative']), {'negative-review'})
+        self.assertEqual(
+            acceptable,
+            {
+                'positive': {'positive-review'},
+                'negative': {'negative-review'},
+            },
+        )
+        self.assertEqual(
+            joke,
+            {'positive': {'joke-review'}, 'negative': set()},
+        )
+        self.assertEqual(review_dict['language_tag']['num_reviews'], 4)
+        self.assertEqual(
+            review_dict['language_tag']['num_reviews_tagged_English'],
+            3,
+        )
+        self.assertAlmostEqual(
+            review_dict['language_tag']['prct_English_tags'],
+            0.75,
+        )
+        self.assertAlmostEqual(
+            estimate_hype.get_hype(joke, acceptable),
+            1 / 3,
+        )
+        self.assertAlmostEqual(
+            estimate_hype.get_wilson_score_deviation(review_dict, acceptable),
+            0.11312839506782013,
+            places=12,
+        )
 
 
 if __name__ == '__main__':
